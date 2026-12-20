@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kickbase Rush</title>
+<style>
+:root{--bg:#edf0f2;--card:#fff;--tx:#101820;--mu:#5b6872;--ac:#0b6e6e;--ac2:#d9eeee;--ln:#d8dee3;--wa:#b8680a;--eig:#6d4bb5;--auf:#101820}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1519;--card:#172127;--tx:#e6edf0;--mu:#8fa0a9;--ac:#3fc1b0;--ac2:#17353a;--ln:#27353c;--wa:#e8a24f;--eig:#b69cf2;--auf:#e6edf0}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 "Avenir Next","Segoe UI",system-ui,sans-serif;padding:env(safe-area-inset-top) 0 calc(68px + env(safe-area-inset-bottom))}
+main{max-width:640px;margin:0 auto;padding:12px}
+h1{font-size:1.5rem;margin:8px 0 12px;letter-spacing:-.01em}
+h2{font-size:1.05rem;margin:18px 0 8px}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+.card{background:var(--card);border-radius:12px;padding:12px 14px;margin-bottom:10px;border:1px solid var(--ln)}
+.mu{color:var(--mu);font-size:.875rem}
+.wa{color:var(--wa)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0}
+.kv dt{color:var(--mu)}.kv dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}
+.chip{border:1px solid var(--ln);background:var(--card);border-radius:999px;padding:6px 13px;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--ac);border-color:var(--ac);color:var(--bg);font-weight:600}
+.bar2{display:flex;gap:8px;margin-bottom:8px}
+.bar2 input,.bar2 select{flex:1;min-width:0;border:1px solid var(--ln);background:var(--card);border-radius:10px;padding:9px 11px}
+ul{list-style:none;margin:0;padding:0}
+.row{background:var(--card);border:1px solid var(--ln);border-radius:12px;margin-bottom:8px;overflow:hidden}
+.row.aus{opacity:.55}
+.kopf{display:flex;width:100%;gap:10px;align-items:center;justify-content:space-between;text-align:left;background:none;border:0;padding:11px 14px}
+.n{min-width:0;display:flex;flex-direction:column}
+.n b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.z{display:flex;flex-direction:column;align-items:flex-end;min-width:84px}
+.z b{font-size:1.75rem;line-height:1;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.bar{display:block;width:84px;height:5px;border-radius:3px;background:var(--ln);margin:5px 0 2px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ac)}
+.bar.eig i{background:var(--eig)}.bar.auf i{background:var(--auf)}
+.z small{font-size:.75rem;color:var(--mu);white-space:nowrap}
+.det{padding:2px 14px 14px;border-top:1px solid var(--ln)}
+.det h3{font-size:.9rem;margin:12px 0 6px}
+.btn{border:1px solid var(--ln);background:var(--card);border-radius:10px;padding:9px 14px}
+.btn.ac{background:var(--ac);border-color:var(--ac);color:var(--bg);font-weight:600}
+.btn.rot{border-color:var(--wa);color:var(--wa)}
+.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--ln);padding-bottom:env(safe-area-inset-bottom)}
+.tabs button{flex:1;border:0;background:none;padding:14px 4px;color:var(--mu);font-weight:500}
+.tabs button[aria-current=page]{color:var(--ac);font-weight:700;box-shadow:inset 0 3px 0 var(--ac)}
+label.r{display:flex;gap:10px;align-items:flex-start;padding:6px 0}
+.li{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.li label{display:flex;flex-direction:column;font-size:.8rem;color:var(--mu)}
+.pre{white-space:pre-line}summary{cursor:pointer}.m0{margin:0}.mt0{margin-top:0}.m48{margin:4px 0 8px}.m100{margin:10px 0 0}.m60{margin:6px 0 0}.mb4{margin-bottom:4px}.mb0{margin-bottom:0}.chips.wrap{flex-wrap:wrap}
+.li input{width:100%;border:1px solid var(--ln);background:var(--bg);border-radius:8px;padding:8px 6px;text-align:center}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.umd.js"></script>
+<script>
+const {useState,useEffect,useMemo}=React;
+const html=htm.bind(React.createElement);
+const POS={1:"Tor",2:"Abwehr",3:"Mittelfeld",4:"Sturm"};
+const KEY="kb-app-v1";
+const STD={quelle:"modell",li:{1:95,2:80,3:50,4:20,5:5},eigen:{},aus:{}};
+const laden=()=>{try{const s=JSON.parse(localStorage.getItem(KEY)||"{}");return{...STD,...s,li:{...STD.li,...(s.li||{})},eigen:s.eigen||{},aus:s.aus||{}}}catch(e){return{...STD}}};
+const mio=v=>(v/1e6).toLocaleString("de-DE",{maximumFractionDigits:1})+" Mio";
+const zeit=x=>new Date(x).toLocaleString("de-DE",{weekday:"short",hour:"2-digit",minute:"2-digit"});
+const f1=v=>Number(v).toLocaleString("de-DE",{maximumFractionDigits:1});
+const pro=v=>Math.round(v*100)+" %";
+
+// Einsatzchance: offizielle Aufstellung, eigener Wert, gewählte Quelle, Modell
+function chance(s,e){
+  if(s.aufstellung==="Startelf")return[1,"Aufstellung","auf"];
+  if(s.aufstellung==="nicht in Startelf")return[0,"Aufstellung","auf"];
+  const ev=e.eigen[s.pid];
+  if(ev!=null)return[ev/100,"Eigener Wert","eig"];
+  const l=s.quellen&&s.quellen.ligainsider;
+  if(e.quelle==="ligainsider"&&l!=null&&e.li[l]!=null)return[e.li[l]/100,"Ligainsider",""];
+  return[s.einsatzchance,"Modell",""];
+}
+const erw=(s,p)=>p*s.erw_start+(1-p)*s.einw_chance*s.erw_einw;
+const grund=(s,e)=>e.aus[s.pid]?"Von dir ausgeschlossen":s.ausschluss_datei?"Ausschlussliste":s.nicht_verfuegbar?"Nicht verfügbar":null;
+const LBL={anzahl:"Spieler im Team",formationen_erlaubt:"Formationen",max_verein:"Höchstens pro Verein",budget:"Budget",kapitaen:"Kapitän",von:"Beginn",bis:"Ende",nur_startelf:"Nur Startelf",hinweis:"Hinweis",kb_id:"Kickbase-Nr.",teilnehmer:"Teilnehmer",quelle:"Herkunft"};
+const fmtC=(k,v)=>v==="true"?"Ja":v==="false"?"Nein":k==="budget"?mio(+v):(k==="von"||k==="bis")?zeit(v.endsWith("Z")?v:v+"Z")+" Uhr":v;
+const flach=(o,pre="")=>Object.entries(o||{}).flatMap(([k,v])=>v&&typeof v==="object"&&!Array.isArray(v)?flach(v,pre+k+" "):[[pre+k,Array.isArray(v)?v.join(", "):String(v)]]);
+
+function App(){
+  const[tab,setTab]=useState("challenge");
+  const[d,setD]=useState(null);
+  const[fehler,setFehler]=useState(null);
+  const[e,setE]=useState(laden);
+  useEffect(()=>{try{localStorage.setItem(KEY,JSON.stringify(e))}catch(x){}},[e]);
+  const holen=()=>{setFehler(null);fetch("prognose_app.json?t="+Date.now()).then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}).then(setD).catch(x=>setFehler(String(x.message||x)))};
+  useEffect(holen,[]);
+  const datei=ev=>{const f=ev.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{setD(JSON.parse(r.result));setFehler(null)}catch(x){setFehler("Datei ist kein gültiges JSON")}};r.readAsText(f)};
+  const set=p=>setE(o=>({...o,...p}));
+  let inhalt;
+  if(!d)inhalt=html`<main><h1>Kickbase Rush</h1><div class="card">${fehler?html`<p class="wa">Prognose konnte nicht geladen werden: ${fehler}</p><p class="mu">Öffne die App über die Pages-Adresse oder wähle prognose_app.json von Hand aus.</p><p><input type="file" accept=".json" onChange=${datei}/></p><p><button class="btn ac" onClick=${holen}>Erneut laden</button></p>`:html`<p>Prognose wird geladen</p>`}</div></main>`;
+  else inhalt=tab==="challenge"?html`<${Challenge} d=${d} e=${e} neu=${holen}/>`:tab==="spieler"?html`<${Spieler} d=${d} e=${e} set=${set}/>`:html`<${Einstellungen} d=${d} e=${e} set=${set} datei=${datei}/>`;
+  const T=[["challenge","Challenge"],["spieler","Spieler"],["einst","Einstellungen"]];
+  return html`${inhalt}<nav class="tabs">${T.map(([k,t])=>html`<button key=${k} aria-current=${tab===k?"page":undefined} onClick=${()=>setTab(k)}>${t}</button>`)}</nav>`;
+}
+
+function Challenge({d,e,neu}){
+  const[i,setI]=useState(0);
+  const c=d.challenges[i]||{};
+  const alle=d.spieler,aus=alle.filter(s=>grund(s,e)),nv=alle.filter(s=>s.nicht_verfuegbar).length;
+  const alter=(Date.now()-new Date(d.stand))/36e5;
+  return html`<main>
+    <h1>Spieltag ${d.spieltag}</h1>
+    <div class="card"><p class="m0">Prognose vom ${zeit(d.stand)} Uhr</p>
+      <p class="mu m48">${alter<1?"gerade eben":"vor "+Math.round(alter)+" Std."}${alter>12?html` <span class="wa">Die Daten sind älter als 12 Stunden.</span>`:""}</p>
+      <button class="btn" onClick=${neu}>Neu laden</button></div>
+    ${d.challenges.length>1&&html`<div class="chips">${d.challenges.map((x,k)=>html`<button key=${k} class="chip" aria-pressed=${k===i} onClick=${()=>setI(k)}>${x.name}</button>`)}</div>`}
+    <div class="card"><h2 class="mt0">${c.name||"Keine Challenge"}</h2>
+      <dl class="kv">${flach(c).filter(([k,v])=>k!=="name"&&k!=="beschreibung"&&v!=="null"&&v!=="").map(([k,v])=>html`<dt key=${k}>${LBL[k]||k}</dt><dd>${fmtC(k,v)}</dd>`)}</dl>${c.beschreibung&&html`<details style=${{marginTop:"10px"}}><summary>Beschreibung von Kickbase</summary><p class="mu pre">${c.beschreibung}</p></details>`}</div>
+    <h2>Spiele</h2>
+    ${d.spiele.map(g=>html`<div class="card" key=${g.mi}><b>${g.heim} gegen ${g.gast}</b><div class="mu">${zeit(g.anpfiff)} Uhr, ${g.aufstellung_bekannt?"Aufstellung bekannt":"Aufstellung offen"}</div></div>`)}
+    <h2>Spieler</h2>
+    <div class="card"><dl class="kv"><dt>In der Datei</dt><dd>${alle.length}</dd><dt>Nutzbar</dt><dd>${alle.length-aus.length}</dd><dt>Nicht verfügbar</dt><dd>${nv}</dd><dt>Ausgeschlossen</dt><dd>${aus.length-nv}</dd><dt>Eigene Startelf-Werte</dt><dd>${Object.keys(e.eigen).length}</dd></dl></div>
+    <p class="mu">Der Teamvorschlag folgt im nächsten Schritt.</p></main>`;
+}
+
+function Spieler({d,e,set}){
+  const[q,setQ]=useState(""),[pos,setPos]=useState(0),[team,setTeam]=useState(""),[sort,setSort]=useState("erw"),[zeigeAus,setZA]=useState(false),[offen,setOffen]=useState(null),[fix,setFix]=useState(null),[max,setMax]=useState(60);
+  const teams=useMemo(()=>[...new Set(d.spieler.map(s=>s.team_name))].sort(),[d]);
+  const liste=useMemo(()=>{
+    const t=q.trim().toLowerCase();
+    const L=d.spieler.map(s=>{const[p,herk,art]=chance(s,e);return{s,p,herk,art,w:erw(s,p),g:grund(s,e)}})
+      .filter(x=>(!pos||x.s.pos===pos)&&(!team||x.s.team_name===team)&&(!t||x.s.name.toLowerCase().includes(t))&&(zeigeAus||!x.g||x.s.pid===offen))
+      .sort((a,b)=>sort==="preis"?a.s.preis-b.s.preis:sort==="pl"?b.w/b.s.preis-a.w/a.s.preis:b.w-a.w);
+    if(!fix)return L;
+    const ix=new Map(fix.map((p,i)=>[p,i])),g=x=>ix.has(x.s.pid)?ix.get(x.s.pid):1e9;
+    return L.sort((a,b)=>g(a)-g(b));
+  },[d,e,q,pos,team,sort,zeigeAus,offen,fix]);
+  const eigen=(pid,v)=>{const n={...e.eigen};if(v==null)delete n[pid];else n[pid]=v;set({eigen:n})};
+  const ausW=pid=>{const n={...e.aus};if(n[pid])delete n[pid];else n[pid]=true;set({aus:n})};
+  return html`<main><h1>Spieler</h1>
+    <div class="bar2"><input type="search" placeholder="Name suchen" value=${q} onInput=${ev=>setQ(ev.target.value)}/></div>
+    <div class="chips">${[[0,"Alle"],...Object.entries(POS).map(([k,v])=>[+k,v])].map(([k,t])=>html`<button key=${k} class="chip" aria-pressed=${pos===k} onClick=${()=>setPos(k)}>${t}</button>`)}</div>
+    <div class="bar2"><select value=${team} onChange=${ev=>setTeam(ev.target.value)}><option value="">Alle Vereine</option>${teams.map(t=>html`<option key=${t}>${t}</option>`)}</select>
+      <select value=${sort} onChange=${ev=>setSort(ev.target.value)}><option value="erw">Nach Erwartung</option><option value="pl">Nach Preis-Leistung</option><option value="preis">Nach Preis</option></select></div>
+    <label class="r mu"><input type="checkbox" checked=${zeigeAus} onChange=${ev=>setZA(ev.target.checked)}/>Ausgeschlossene anzeigen</label>
+    <ul>${liste.slice(0,max).map(({s,p,herk,art,w,g})=>html`<li key=${s.pid} class=${"row"+(g?" aus":"")}>
+      <button class="kopf" aria-expanded=${offen===s.pid} onClick=${()=>{if(offen===s.pid){setOffen(null);setFix(null)}else{setOffen(s.pid);setFix(liste.map(x=>x.s.pid))}}}>
+        <span class="n"><b>${s.name}</b><span class="mu">${s.heim?s.team_name+" gegen "+s.gegner:s.team_name+" bei "+s.gegner}</span><span class="mu">${POS[s.pos]}, ${mio(s.preis)}</span></span>
+        <span class="z"><b>${f1(w)}</b><span class=${"bar "+art}><i style=${{width:Math.round(p*100)+"%"}}></i></span><small>${pro(p)} ${herk}</small></span>
+      </button>
+      ${offen===s.pid&&html`<div class="det">
+        ${g&&html`<p class="wa m100">${g}</p>`}
+        <h3>Prognose</h3>
+        <dl class="kv"><dt>Punkte als Startspieler</dt><dd>${f1(s.erw_start)}</dd><dt>Punkte bei Einwechslung</dt><dd>${f1(s.erw_einw)}</dd><dt>Einwechslung, falls nicht in der Startelf</dt><dd>${pro(s.einw_chance)}</dd><dt>Modell (Einsatzchance ${pro(s.einsatzchance)})</dt><dd>${f1(s.modell_q)}</dd><dt>Streuung</dt><dd>${f1(s.streuung)}</dd><dt>Ligainsider-Stufe</dt><dd>${s.quellen&&s.quellen.ligainsider!=null?s.quellen.ligainsider:"keine"}</dd></dl>
+        <h3>Chance auf die Startelf</h3>
+        ${s.aufstellung?html`<p class="mu m0">Die offizielle Aufstellung gilt: ${s.aufstellung}.</p>`:html`<div class="chips wrap">
+          <button class="chip" aria-pressed=${e.eigen[s.pid]==null} onClick=${()=>eigen(s.pid,null)}>Automatisch</button>
+          ${[100,75,50,25,0].map(v=>html`<button key=${v} class="chip" aria-pressed=${e.eigen[s.pid]===v} onClick=${()=>eigen(s.pid,v)}>${v} %</button>`)}</div>`}
+        ${!s.ausschluss_datei&&!s.nicht_verfuegbar&&html`<p class="m60"><button class=${"btn"+(e.aus[s.pid]?"":" rot")} onClick=${()=>ausW(s.pid)}>${e.aus[s.pid]?"Wieder zulassen":"Ausschließen"}</button></p>`}
+      </div>`}</li>`)}</ul>
+    ${liste.length>max&&html`<p><button class="btn" onClick=${()=>setMax(max+60)}>Mehr anzeigen (${liste.length-max})</button></p>`}
+    ${!liste.length&&html`<p class="mu">Kein Spieler passt zu den Filtern.</p>`}</main>`;
+}
+
+function Einstellungen({d,e,set,datei}){
+  const setLi=(k,v)=>set({li:{...e.li,[k]:Math.max(0,Math.min(100,Number(v)||0))}});
+  const reset=(w)=>{if(window.confirm(w==="eigen"?"Alle eigenen Startelf-Werte und Ausschlüsse löschen?":"Alle Einstellungen, Werte und Ausschlüsse zurücksetzen?"))set(w==="eigen"?{eigen:{},aus:{}}:{...STD,li:{...STD.li}})};
+  return html`<main><h1>Einstellungen</h1>
+    <div class="card"><h2 class="mt0">Quelle der Startelf-Chance</h2>
+      <p class="mu mt0">Offizielle Aufstellung und eigene Werte gehen immer vor.</p>
+      <label class="r"><input type="radio" name="q" checked=${e.quelle==="modell"} onChange=${()=>set({quelle:"modell"})}/>Modell</label>
+      <label class="r"><input type="radio" name="q" checked=${e.quelle==="ligainsider"} onChange=${()=>set({quelle:"ligainsider"})}/>Ligainsider, wenn vorhanden, sonst Modell</label></div>
+    <div class="card"><h2 class="mt0">Ligainsider in Prozent</h2>
+      <p class="mu mt0">Chance auf die Startelf je Stufe. Das sind vorläufige Annahmen, noch nicht geprüft.</p>
+      <div class="li">${[1,2,3,4,5].map(k=>html`<label key=${k}>Stufe ${k}<input type="number" inputmode="numeric" min="0" max="100" value=${e.li[k]} onChange=${ev=>setLi(k,ev.target.value)}/></label>`)}</div></div>
+    <div class="card"><h2 class="mt0">Daten</h2>
+      <dl class="kv"><dt>Prognose vom</dt><dd>${zeit(d.stand)} Uhr</dd><dt>Spieltag</dt><dd>${d.spieltag}</dd><dt>Spieler</dt><dd>${d.spieler.length}</dd></dl>
+      <p class="mu mb4">Datei von Hand laden</p><input type="file" accept=".json" onChange=${datei}/></div>
+    <div class="card"><h2 class="mt0">Zurücksetzen</h2>
+      <p class="mu mt0">Alles wird nur in diesem Browser gespeichert.</p>
+      <p><button class="btn rot" onClick=${()=>reset("eigen")}>Eigene Werte und Ausschlüsse löschen (${Object.keys(e.eigen).length+Object.keys(e.aus).length})</button></p>
+      <p class="mb0"><button class="btn rot" onClick=${()=>reset("alles")}>Alles zurücksetzen</button></p></div></main>`;
+}
+ReactDOM.createRoot(document.getElementById("app")).render(html`<${App}/>`);
+</script>
+</body>
+</html>
