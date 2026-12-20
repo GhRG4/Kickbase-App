@@ -82,7 +82,7 @@ function chance(s,e){
 }
 const erw=(s,p)=>p*s.erw_start+(1-p)*s.einw_chance*s.erw_einw;
 const grund=(s,e)=>e.aus[s.pid]?"Von dir ausgeschlossen":s.ausschluss_datei?"Ausschlussliste":s.nicht_verfuegbar?"Nicht verfügbar":null;
-const LBL={anzahl:"Spieler im Team",formationen_erlaubt:"Formationen",max_verein:"Höchstens pro Verein",budget:"Budget",kapitaen:"Kapitän",von:"Beginn",bis:"Ende",nur_startelf:"Nur Startelf",hinweis:"Hinweis",kb_id:"Kickbase-Nr.",teilnehmer:"Teilnehmer",quelle:"Herkunft"};
+const LBL={anzahl:"Spieler im Team",formationen_erlaubt:"Formationen",max_verein:"Höchstens pro Verein",budget:"Budget",kapitaen:"Kapitän",von:"Beginn",bis:"Ende",nur_startelf:"Nur Startelf",hinweis:"Hinweis",kb_id:"Kickbase-Nr.",teilnehmer:"Teilnehmer",quelle:"Herkunft",gleiche_regeln_wie:"Gleiche Regeln wie",pool_quelle:"Spielerpool",pool_n:"Spieler im Pool"};
 const fmtC=(k,v)=>v==="true"?"Ja":v==="false"?"Nein":k==="budget"?mio(+v):(k==="von"||k==="bis")?zeit(v.endsWith("Z")?v:v+"Z")+" Uhr":v;
 const flach=(o,pre="")=>Object.entries(o||{}).flatMap(([k,v])=>v&&typeof v==="object"&&!Array.isArray(v)?flach(v,pre+k+" "):[[pre+k,Array.isArray(v)?v.join(", "):String(v)]]);
 
@@ -115,7 +115,7 @@ function Challenge({d,e,neu}){
       <button class="btn" onClick=${neu}>Neu laden</button></div>
     ${d.challenges.length>1&&html`<div class="chips">${d.challenges.map((x,k)=>html`<button key=${k} class="chip" aria-pressed=${k===i} onClick=${()=>setI(k)}>${x.name}</button>`)}</div>`}
     <div class="card"><h2 class="mt0">${c.name||"Keine Challenge"}</h2>
-      <dl class="kv">${flach(c).filter(([k,v])=>k!=="name"&&k!=="beschreibung"&&v!=="null"&&v!=="").map(([k,v])=>html`<dt key=${k}>${LBL[k]||k}</dt><dd>${fmtC(k,v)}</dd>`)}</dl>${c.beschreibung&&html`<details style=${{marginTop:"10px"}}><summary>Beschreibung von Kickbase</summary><p class="mu pre">${c.beschreibung}</p></details>`}</div>
+      <dl class="kv">${flach(c).filter(([k,v])=>k!=="name"&&k!=="beschreibung"&&k!=="pool_id"&&v!=="null"&&v!=="").map(([k,v])=>html`<dt key=${k}>${LBL[k]||k}</dt><dd>${fmtC(k,v)}</dd>`)}</dl>${c.beschreibung&&html`<details style=${{marginTop:"10px"}}><summary>Beschreibung von Kickbase</summary><p class="mu pre">${c.beschreibung}</p></details>`}</div>
     <h2>Spiele</h2>
     ${d.spiele.map(g=>html`<div class="card" key=${g.mi}><b>${g.heim} gegen ${g.gast}</b><div class="mu">${zeit(g.anpfiff)} Uhr, ${g.aufstellung_bekannt?"Aufstellung bekannt":"Aufstellung offen"}</div></div>`)}
     <h2>Spieler</h2>
