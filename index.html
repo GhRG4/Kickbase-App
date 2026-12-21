@@ -62,7 +62,7 @@ label.r{display:flex;gap:10px;align-items:flex-start;padding:6px 0}
 .kr{width:46px;height:46px;border-radius:50%;background:#fff;color:#0b2a17;display:flex;align-items:center;justify-content:center;font-weight:800;font-variant-numeric:tabular-nums}
 .nm{font-size:.75rem;max-width:62px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .kp{position:absolute;top:-4px;right:calc(50% - 31px);background:#f2b01e;color:#111;border-radius:50%;width:18px;height:18px;font-size:.7rem;font-style:normal;font-weight:800;display:flex;align-items:center;justify-content:center}
-.pre{white-space:pre-line}summary{cursor:pointer}.m0{margin:0}.mt0{margin-top:0}.m48{margin:4px 0 8px}.m100{margin:10px 0 0}.m60{margin:6px 0 0}.mb4{margin-bottom:4px}.mb0{margin-bottom:0}.chips.wrap{flex-wrap:wrap}
+table{width:100%;border-collapse:collapse}th,td{padding:6px 4px;text-align:right;font-variant-numeric:tabular-nums}th:first-child,td:first-child{text-align:left}th{color:var(--mu);font-weight:500;font-size:.8rem}tr+tr td{border-top:1px solid var(--ln)}.pre{white-space:pre-line}summary{cursor:pointer}.m0{margin:0}.mt0{margin-top:0}.m48{margin:4px 0 8px}.m100{margin:10px 0 0}.m60{margin:6px 0 0}.mb4{margin-bottom:4px}.mb0{margin-bottom:0}.chips.wrap{flex-wrap:wrap}
 .li input{width:100%;border:1px solid var(--ln);background:var(--bg);border-radius:8px;padding:8px 6px;text-align:center}
 </style>
 </head>
@@ -77,8 +77,8 @@ const {useState,useEffect,useMemo,useRef}=React;
 const html=htm.bind(React.createElement);
 const POS={1:"Tor",2:"Abwehr",3:"Mittelfeld",4:"Sturm"};
 const KEY="kb-app-v1";
-const STD={quelle:"modell",li:{1:95,2:80,3:50,4:20,5:5},eigen:{},aus:{},fest:{},pflicht:{},eigen_ch:[],ohne_spiel:{},aus_ch:{},versteckt:{},sel:""};
-const laden=()=>{try{const s=JSON.parse(localStorage.getItem(KEY)||"{}");return{...STD,...s,li:{...STD.li,...(s.li||{})},eigen:s.eigen||{},aus:s.aus||{},fest:s.fest||{},pflicht:s.pflicht||{},eigen_ch:s.eigen_ch||[],ohne_spiel:s.ohne_spiel||{},aus_ch:s.aus_ch||{},versteckt:s.versteckt||{}}}catch(e){return{...STD}}};
+const STD={quelle:"modell",li:{1:95,2:80,3:50,4:20,5:5},va:{E:85,A:20,U:5,N:5},eigen:{},aus:{},fest:{},pflicht:{},eigen_ch:[],ohne_spiel:{},aus_ch:{},versteckt:{},sel:""};
+const laden=()=>{try{const s=JSON.parse(localStorage.getItem(KEY)||"{}");return{...STD,...s,li:{...STD.li,...(s.li||{})},va:{...STD.va,...(s.va||{})},eigen:s.eigen||{},aus:s.aus||{},fest:s.fest||{},pflicht:s.pflicht||{},eigen_ch:s.eigen_ch||[],ohne_spiel:s.ohne_spiel||{},aus_ch:s.aus_ch||{},versteckt:s.versteckt||{}}}catch(e){return{...STD}}};
 const mio=v=>(v/1e6).toLocaleString("de-DE",{maximumFractionDigits:1})+" Mio";
 const zeit=x=>new Date(x).toLocaleString("de-DE",{weekday:"short",hour:"2-digit",minute:"2-digit"});
 const f1=v=>Number(v).toLocaleString("de-DE",{maximumFractionDigits:1});
@@ -90,11 +90,13 @@ function chance(s,e){
   if(s.aufstellung==="nicht in Startelf")return[0,"Aufstellung","auf"];
   const ev=e.eigen[s.pid];
   if(ev!=null)return[ev/100,"Eigener Wert","eig"];
-  const l=s.quellen&&s.quellen.ligainsider;
-  if(e.quelle==="ligainsider"&&l!=null&&e.li[l]!=null)return[e.li[l]/100,"Ligainsider",""];
+  const q=s.quellen||{},l=q.kickbase!=null?q.kickbase:q.ligainsider;
+  if(e.quelle==="aufstellung"&&q.va&&e.va[q.va]!=null)return[e.va[q.va]/100,"Kickbase-Aufstellung",""];
+  if(e.quelle==="ligainsider"&&l!=null&&e.li[l]!=null)return[e.li[l]/100,"Kickbase-Stufe",""];
   return[s.einsatzchance,"Modell",""];
 }
 const erw=(s,p)=>p*s.erw_start+(1-p)*s.einw_chance*s.erw_einw;
+const VAT={E:"erwartet in der Startelf",A:"Alternative",U:"bei den Ausfällen",N:"nicht genannt"};
 const grund=(s,e)=>e.aus[s.pid]?"Von dir ausgeschlossen":s.ausschluss_datei?"Ausschlussliste":s.nicht_verfuegbar?"Nicht verfügbar":null;
 const LBL={anzahl:"Spieler im Team",formationen_erlaubt:"Formationen",max_verein:"Höchstens pro Verein",budget:"Budget",kapitaen:"Kapitän",von:"Beginn",bis:"Ende",nur_startelf:"Nur Startelf",hinweis:"Hinweis",kb_id:"Kickbase-Nr.",teilnehmer:"Teilnehmer",quelle:"Herkunft",gleiche_regeln_wie:"Gleiche Regeln wie",pool_quelle:"Spielerpool",pool_n:"Spieler im Pool"};
 const fmtC=(k,v)=>v==="true"?"Ja":v==="false"?"Nein":k==="budget"?mio(+v):(k==="von"||k==="bis")?zeit(v.endsWith("Z")?v:v+"Z")+" Uhr":v;
@@ -134,8 +136,8 @@ function App(){
   const set=p=>setE(o=>({...o,...p}));
   let inhalt;
   if(!d)inhalt=html`<main><h1>Kickbase Rush</h1><div class="card">${fehler?html`<p class="wa">Prognose konnte nicht geladen werden: ${fehler}</p><p class="mu">Öffne die App über die Pages-Adresse oder wähle prognose_app.json von Hand aus.</p><p><input type="file" accept=".json" onChange=${datei}/></p><p><button class="btn ac" onClick=${holen}>Erneut laden</button></p>`:html`<p>Prognose wird geladen</p>`}</div></main>`;
-  else inhalt=view==="start"?html`<${Start} d=${d} e=${e} set=${set} go=${setView}/>`:view==="spieler"?html`<${Spieler} d=${d} e=${e} set=${set}/>`:view==="eigen"?html`<${Eigene} e=${e} set=${set} go=${setView}/>`:html`<${Einstellungen} d=${d} e=${e} set=${set} datei=${datei} neu=${holen} go=${setView}/>`;
-  const M=[["start","Team"],["spieler","Spieler"],["eigen","Eigene Challenge"],["einst","Einstellungen"]];
+  else inhalt=view==="start"?html`<${Start} d=${d} e=${e} set=${set} go=${setView}/>`:view==="spieler"?html`<${Spieler} d=${d} e=${e} set=${set}/>`:view==="lernen"?html`<${Lernen} e=${e} set=${set}/>`:view==="eigen"?html`<${Eigene} e=${e} set=${set} go=${setView}/>`:html`<${Einstellungen} d=${d} e=${e} set=${set} datei=${datei} neu=${holen} go=${setView}/>`;
+  const M=[["start","Team"],["spieler","Spieler"],["lernen","Treffsicherheit"],["eigen","Eigene Challenge"],["einst","Einstellungen"]];
   return html`<header class="kopf2"><button class="burger" aria-label="Menü" onClick=${()=>setMenu(true)}>☰</button><b>${(M.find(m=>m[0]===view)||M[0])[1]==="Team"?"Kickbase Rush":(M.find(m=>m[0]===view)||M[0])[1]}</b></header>${inhalt}
     ${menu&&html`<div class="deck" onClick=${()=>setMenu(false)}><nav class="menu" onClick=${ev=>ev.stopPropagation()}>${M.map(([k,t])=>html`<button key=${k} aria-current=${view===k?"page":undefined} onClick=${()=>{setView(k);setMenu(false)}}>${t}</button>`)}</nav></div>`}`;
 }
@@ -174,7 +176,7 @@ function Start({d,e,set,go}){
       ${c.beschreibung&&html`<details style=${{marginTop:"10px"}}><summary>Beschreibung von Kickbase</summary><p class="mu pre">${c.beschreibung}</p></details>`}
       ${c.eid&&html`<p class="m60"><button class="btn rot" onClick=${()=>{set({eigen_ch:e.eigen_ch.filter(x=>x.eid!==c.eid)});wahl(0)}}>Diese Challenge löschen</button></p>`}</div>
     <h2>Zählende Spiele</h2>
-    <div class="card">${d.spiele.map(g=>html`<label class="r" key=${g.mi}><input type="checkbox" checked=${!ohne[g.mi]} onChange=${ev=>spiel(g.mi,ev.target.checked)}/><span>${g.heim} gegen ${g.gast}<span class="mu"> ${zeit(g.anpfiff)} Uhr, ${g.aufstellung_bekannt?"Aufstellung bekannt":"Aufstellung offen"}</span></span></label>`)}</div>
+    <div class="card">${d.spiele.map(g=>html`<label class="r" key=${g.mi}><input type="checkbox" checked=${!ohne[g.mi]} onChange=${ev=>spiel(g.mi,ev.target.checked)}/><span>${g.heim} gegen ${g.gast}<span class="mu"> ${zeit(g.anpfiff)} Uhr, ${g.aufstellung_bekannt?"Aufstellung bestätigt":(g.va?"Kickbase-Aufstellung liegt vor":"Aufstellung offen")}</span></span></label>`)}</div>
       <div class="card"><p class="m0">Prognose vom ${zeit(d.stand)} Uhr</p></div>
       ${Object.keys(ac).length>0&&html`<h2>Ausgeschlossen in dieser Challenge</h2><div class="card">${Object.keys(ac).map(pid=>{const s=d.spieler.find(x=>x.pid===pid);return html`<div class="tz" key=${pid}><b>${s?s.name:pid}</b><button class="chip" onClick=${()=>frei(pid)}>Wieder zulassen</button></div>`})}</div>`}
       ${best&&html`<h2>Formationen im Vergleich</h2><div class="card"><dl class="kv">${erg.res.map(x=>html`<dt key=${x.f.join("-")}>${x.f.join("-")}</dt><dd>${f1(x.summe)}</dd>`)}</dl></div>`}</div>`}
@@ -186,6 +188,27 @@ function Start({d,e,set,go}){
     ${sheet&&html`<div class="deck unten" onClick=${()=>setSheet(null)}><div class="sheet" onClick=${ev=>ev.stopPropagation()}><h2 class="mt0">${gew&&!top5.includes(gew)?"Dein Spieler und die besten 5":"Die besten 5"}, ${POS[sheet.pos]}</h2>
       ${zeilen.map(x=>html`<div class="tz" key=${x.s.pid}><span class="n"><b>${x.s.name}${imTeam.has(x.s.pid)?" (im Team)":""}</b><span class="mu">${x.s.team_name} ${x.s.heim?"gegen":"bei"} ${x.s.gegner}, ${mio(x.preis)}</span></span><span class="z2"><b>${f1(x.w)}</b><button class="chip" onClick=${()=>ausch(x.s.pid)}>Ausschließen</button></span></div>`)}
       <p class="mu m0">Ausschließen gilt nur für diese Challenge.</p><p><button class="btn" onClick=${()=>setSheet(null)}>Schließen</button></p></div></div>`}
+  </main>`;
+}
+
+function Lernen({e,set}){
+  const[L,setL]=useState(null),[f,setF]=useState(null);
+  useEffect(()=>{fetch("lernen.json?t="+Date.now()).then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}).then(setL).catch(x=>setF(String(x.message||x)))},[]);
+  if(!L)return html`<main><div class="card"><p class="m0">${f?"Noch keine Auswertung vorhanden. Sie entsteht, wenn der Sammler und danach lernen.py gelaufen sind.":"Lade"}</p></div></main>`;
+  const S=[1,2,3,4,5],St=L.stufen||{},AB=L.nach_abstand||{},G=L.guete||{};
+  const ueb=()=>{const li={...e.li};S.forEach(k=>{if(St[k]&&St[k].p_gelernt!=null)li[k]=Math.round(St[k].p_gelernt)});set({li})};
+  const q=x=>x&&x.n?Math.round(x.quote)+" % ("+x.n+")":"–";
+  return html`<main>
+    <div class="card"><p class="m0">${L.spiele} Spiele, ${L.beobachtungen} Spieler-Einträge aus ${L.momentaufnahmen} Momentaufnahmen</p><p class="mu m48">Stand ${zeit(L.stand)} Uhr</p>
+      ${L.beobachtungen<200&&html`<p class="wa m0">Noch wenig Daten, die Werte sind unsicher.</p>`}</div>
+    <h2>Wie oft stand ein Spieler je Kickbase-Stufe in der Startelf?</h2>
+    <div class="card"><table><thead><tr><th>Stufe</th><th>Fälle</th><th>Startelf</th><th>Gelernt</th><th>Annahme</th></tr></thead><tbody>${S.map(k=>{const x=St[k]||{};return html`<tr key=${k}><td>${k}</td><td>${x.n||0}</td><td>${x.quote!=null?Math.round(x.quote)+" %":"–"}</td><td>${x.p_gelernt!=null?Math.round(x.p_gelernt)+" %":"–"}</td><td>${x.prior} %</td></tr>`})}</tbody></table>
+      <p class="mu">„Gelernt“ mischt die Messung mit der Annahme. Bei wenigen Fällen bleibt die Annahme vorn.</p>
+      <p class="mb0"><button class="btn ac" onClick=${ueb}>Gelernte Prozente übernehmen</button></p></div>
+    <h2>Je nach Abstand zum Anpfiff</h2>
+    <div class="card" style=${{overflowX:"auto"}}><table><thead><tr><th>Stufe</th>${Object.keys(AB).map(g=>html`<th key=${g}>${g}</th>`)}</tr></thead><tbody>${S.map(k=>html`<tr key=${k}><td>${k}</td>${Object.keys(AB).map(g=>html`<td key=${g}>${q(AB[g][k])}</td>`)}</tr>`)}</tbody></table></div>
+    <h2>Fehlermaß</h2>
+    <div class="card"><dl class="kv"><dt>Annahme (Brier)</dt><dd>${G.brier_annahme}</dd><dt>Gelernt (Brier)</dt><dd>${G.brier_gelernt}</dd></dl><p class="mu mb0">Kleiner ist besser. ${G.hinweis||""}</p></div>
   </main>`;
 }
 
@@ -230,7 +253,7 @@ function Spieler({d,e,set}){
       ${offen===s.pid&&html`<div class="det">
         ${g&&html`<p class="wa m100">${g}</p>`}
         <h3>Prognose</h3>
-        <dl class="kv"><dt>Punkte als Startspieler</dt><dd>${f1(s.erw_start)}</dd><dt>Punkte bei Einwechslung</dt><dd>${f1(s.erw_einw)}</dd><dt>Einwechslung, falls nicht in der Startelf</dt><dd>${pro(s.einw_chance)}</dd><dt>Modell (Einsatzchance ${pro(s.einsatzchance)})</dt><dd>${f1(s.modell_q)}</dd><dt>Streuung</dt><dd>${f1(s.streuung)}</dd><dt>Ligainsider-Stufe</dt><dd>${s.quellen&&s.quellen.ligainsider!=null?s.quellen.ligainsider:"keine"}</dd></dl>
+        <dl class="kv"><dt>Punkte als Startspieler</dt><dd>${f1(s.erw_start)}</dd><dt>Punkte bei Einwechslung</dt><dd>${f1(s.erw_einw)}</dd><dt>Einwechslung, falls nicht in der Startelf</dt><dd>${pro(s.einw_chance)}</dd><dt>Modell (Einsatzchance ${pro(s.einsatzchance)})</dt><dd>${f1(s.modell_q)}</dd><dt>Streuung</dt><dd>${f1(s.streuung)}</dd><dt>Kickbase-Stufe</dt><dd>${s.quellen&&(s.quellen.kickbase!=null?s.quellen.kickbase:s.quellen.ligainsider)!=null?(s.quellen.kickbase!=null?s.quellen.kickbase:s.quellen.ligainsider):"keine"}</dd><dt>Kickbase-Aufstellung</dt><dd>${s.quellen&&s.quellen.va?VAT[s.quellen.va]:"keine"}</dd></dl>
         <h3>Chance auf die Startelf</h3>
         ${s.aufstellung?html`<p class="mu m0">Die offizielle Aufstellung gilt: ${s.aufstellung}.</p>`:html`<div class="chips wrap">
           <button class="chip" aria-pressed=${e.eigen[s.pid]==null} onClick=${()=>eigen(s.pid,null)}>Automatisch</button>
@@ -252,8 +275,12 @@ function Einstellungen({d,e,set,datei,neu,go}){
     <div class="card"><h2 class="mt0">Quelle der Startelf-Chance</h2>
       <p class="mu mt0">Offizielle Aufstellung und eigene Werte gehen immer vor.</p>
       <label class="r"><input type="radio" name="q" checked=${e.quelle==="modell"} onChange=${()=>set({quelle:"modell"})}/>Modell</label>
-      <label class="r"><input type="radio" name="q" checked=${e.quelle==="ligainsider"} onChange=${()=>set({quelle:"ligainsider"})}/>Ligainsider, wenn vorhanden, sonst Modell</label></div>
-    <div class="card"><h2 class="mt0">Ligainsider in Prozent</h2>
+      <label class="r"><input type="radio" name="q" checked=${e.quelle==="aufstellung"} onChange=${()=>set({quelle:"aufstellung"})}/>Kickbase-Aufstellung, wenn vorhanden, sonst Modell</label>
+      <label class="r"><input type="radio" name="q" checked=${e.quelle==="ligainsider"} onChange=${()=>set({quelle:"ligainsider"})}/>Kickbase-Stufen 1 bis 5, wenn vorhanden, sonst Modell</label></div>
+    <div class="card"><h2 class="mt0">Kickbase-Aufstellung in Prozent</h2>
+      <p class="mu mt0">Chance auf die Startelf je Rolle in der voraussichtlichen Aufstellung. Vorläufige Annahmen, noch nicht gelernt.</p>
+      <div class="li">${[["E","Erwartet"],["A","Alternative"],["U","Ausfall"],["N","Nicht genannt"]].map(([k,t])=>html`<label key=${k}>${t}<input type="number" inputmode="numeric" min="0" max="100" value=${e.va[k]} onChange=${ev=>set({va:{...e.va,[k]:Math.max(0,Math.min(100,Number(ev.target.value)||0))}})}/></label>`)}</div></div>
+    <div class="card"><h2 class="mt0">Kickbase-Stufen in Prozent</h2>
       <p class="mu mt0">Chance auf die Startelf je Stufe. Das sind vorläufige Annahmen, noch nicht geprüft.</p>
       <div class="li">${[1,2,3,4,5].map(k=>html`<label key=${k}>Stufe ${k}<input type="number" inputmode="numeric" min="0" max="100" value=${e.li[k]} onChange=${ev=>setLi(k,ev.target.value)}/></label>`)}</div></div>
     <div class="card"><h2 class="mt0">Daten</h2>
