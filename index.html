@@ -76,9 +76,10 @@ table{width:100%;border-collapse:collapse}th,td{padding:6px 4px;text-align:right
 const {useState,useEffect,useMemo,useRef}=React;
 const html=htm.bind(React.createElement);
 const POS={1:"Tor",2:"Abwehr",3:"Mittelfeld",4:"Sturm"};
+const VERSION="21.12.2026, Teamvarianten und Tauschen";
 const KEY="kb-app-v1";
-const STD={quelle:"modell",li:{1:95,2:80,3:50,4:20,5:5},va:{E:85,A:20,U:5,N:5},eigen:{},aus:{},fest:{},pflicht:{},eigen_ch:[],ohne_spiel:{},aus_ch:{},versteckt:{},sel:""};
-const laden=()=>{try{const s=JSON.parse(localStorage.getItem(KEY)||"{}");return{...STD,...s,li:{...STD.li,...(s.li||{})},va:{...STD.va,...(s.va||{})},eigen:s.eigen||{},aus:s.aus||{},fest:s.fest||{},pflicht:s.pflicht||{},eigen_ch:s.eigen_ch||[],ohne_spiel:s.ohne_spiel||{},aus_ch:s.aus_ch||{},versteckt:s.versteckt||{}}}catch(e){return{...STD}}};
+const STD={quelle:"modell",li:{1:95,2:80,3:50,4:20,5:5},va:{E:85,A:20,U:5,N:5},eigen:{},aus:{},fest:{},pflicht:{},eigen_ch:[],ohne_spiel:{},aus_ch:{},fest_ch:{},versteckt:{},variante:"Ausgewogen",sel:""};
+const laden=()=>{try{const s=JSON.parse(localStorage.getItem(KEY)||"{}");return{...STD,...s,li:{...STD.li,...(s.li||{})},va:{...STD.va,...(s.va||{})},eigen:s.eigen||{},aus:s.aus||{},fest:s.fest||{},pflicht:s.pflicht||{},eigen_ch:s.eigen_ch||[],ohne_spiel:s.ohne_spiel||{},aus_ch:s.aus_ch||{},fest_ch:s.fest_ch||{},versteckt:s.versteckt||{}}}catch(e){return{...STD}}};
 const mio=v=>(v/1e6).toLocaleString("de-DE",{maximumFractionDigits:1})+" Mio";
 const zeit=x=>new Date(x).toLocaleString("de-DE",{weekday:"short",hour:"2-digit",minute:"2-digit"});
 const f1=v=>Number(v).toLocaleString("de-DE",{maximumFractionDigits:1});
@@ -124,6 +125,8 @@ function rechneAlle(pool,R,forms,fest,pfl,fort,fertig,stop){
   setTimeout(schritt,10);
 }
 
+const kenn=(pool,r,f)=>({f,wahl:r.wahl,kap:r.kap,erw:r.wahl.reduce((a,k)=>a+pool[k].w,0)+(r.kap!=null?pool[r.kap].w:0),sig:Math.sqrt(r.wahl.reduce((a,k)=>a+(k===r.kap?4:1)*pool[k].s.streuung**2,0))});
+
 function App(){
   const[view,setView]=useState("start"),[menu,setMenu]=useState(false);
   const[d,setD]=useState(null);
@@ -147,22 +150,29 @@ const Zeile=({x,k})=>html`<div class="tz"><span class="n"><b>${x.s.name}${k?" (K
 
 function Start({d,e,set,go}){
   const[info,setInfo]=useState(false),[erg,setErg]=useState(null),[lauf,setLauf]=useState(null),[sheet,setSheet]=useState(null),ref=useRef(0);
-  const alle=[...d.challenges,...e.eigen_ch].filter(x=>!e.versteckt[ckey(x)]),idx=Math.max(0,alle.findIndex(x=>ckey(x)===e.sel)),c=alle[idx]||{},key=ckey(c),ohne=e.ohne_spiel[key]||{},ac=e.aus_ch[key]||{};
+  const alle=[...d.challenges,...e.eigen_ch].filter(x=>!e.versteckt[ckey(x)]),idx=Math.max(0,alle.findIndex(x=>ckey(x)===e.sel)),c=alle[idx]||{},key=ckey(c),ohne=e.ohne_spiel[key]||{},ac=e.aus_ch[key]||{},fc=e.fest_ch[key]||{};
   const pl=c.pool_id&&d.pools&&d.pools[c.pool_id];
   const forms=(c.formationen_erlaubt||FORM(c.anzahl||6)).map(f=>typeof f==="string"?f.split("-").map(Number):f);
   const pool=useMemo(()=>d.spieler.filter(s=>!grund(s,e)&&!ac[s.pid]&&!ohne[s.mi]&&(!pl||pl[s.pid]!==undefined)&&(!c.von||s.anpfiff.slice(0,19)>=c.von)&&(!c.bis||s.anpfiff.slice(0,19)<=c.bis)&&(!c.nur_startelf||s.aufstellung!=="nicht in Startelf")).map(s=>({s,w:erw(s,chance(s,e)[0]),preis:pl?pl[s.pid]:s.preis})),[d,e,c,ohne,ac]);
-  const sig=JSON.stringify([key,ohne,ac,e.eigen,e.fest,e.pflicht,e.aus,e.quelle,e.li,d.stand]);
+  const sig=JSON.stringify([key,ohne,ac,fc,e.eigen,e.fest,e.pflicht,e.aus,e.quelle,e.li,d.stand]);
   useEffect(()=>{
     if(!pool.length||!alle.length){setErg(null);return}
     const id=++ref.current,R={anzahl:c.anzahl||6,budget:c.budget||1.5e8,max_verein:c.max_verein||99,kapitaen:c.kapitaen!==false};
-    rechneAlle(pool,R,forms,Object.keys(e.fest),Object.keys(e.pflicht),(a,b)=>setLauf("Rechne, Formation "+a+" von "+b),res=>{setLauf(null);setErg({res:res.sort((a,b)=>b.summe-a.summe),pool,R})},()=>id!==ref.current);
+    const fest=[...Object.keys(e.fest),...Object.keys(fc)],pfl=Object.keys(e.pflicht);
+    rechneAlle(pool,R,forms,fest,pfl,(a,b)=>setLauf("Rechne, Formation "+a+" von "+b),res=>{
+      setLauf(null);res.sort((a,b)=>b.summe-a.summe);const b=res[0],v={};
+      if(b){v.Ausgewogen=kenn(pool,b,b.f);for(const[n,fak]of[["Sicher",-.5],["Mutig",1]]){const r1=loese(pool.map(x=>({...x,w:x.w+fak*x.s.streuung})),R,b.f,fest,pfl);if(r1)v[n]=kenn(pool,r1,b.f)}}
+      setErg({res,pool,R,var:v})},()=>id!==ref.current);
   },[sig]);
-  const alter=(Date.now()-new Date(d.stand))/36e5,best=alle.length&&erg?erg.res[0]:null;
+  const alter=(Date.now()-new Date(d.stand))/36e5,best=alle.length&&erg?(erg.var[e.variante]||erg.var.Ausgewogen||null):null;
   const wahl=k=>set({sel:ckey(alle[k])});
   const spiel=(mi,an)=>{const o={...ohne};if(an)delete o[mi];else o[mi]=true;set({ohne_spiel:{...e.ohne_spiel,[key]:o}})};
   const ausch=pid=>set({aus_ch:{...e.aus_ch,[key]:{...ac,[pid]:true}}});
+  const loesen=pid=>{const o={...fc};delete o[pid];set({fest_ch:{...e.fest_ch,[key]:o}})};
+  const tausch=(neu,alt)=>{set({fest_ch:{...e.fest_ch,[key]:{...fc,[neu]:true}},aus_ch:{...e.aus_ch,[key]:{...ac,[alt]:true}}});setSheet(null)};
   const frei=pid=>{const o={...ac};delete o[pid];set({aus_ch:{...e.aus_ch,[key]:o}})};
   const imTeam=new Set(best?best.wahl.map(k=>erg.pool[k].s.pid):[]);
+  const budgetFrei=best?erg.R.budget-best.wahl.reduce((a,k)=>a+erg.pool[k].preis,0):0;
   const reihe=p=>best?best.wahl.filter(k=>erg.pool[k].s.pos===p).sort((a,b)=>erg.pool[b].w-erg.pool[a].w):[];
   const ps=sheet?pool.filter(x=>x.s.pos===sheet.pos).sort((a,b)=>b.w-a.w):[],top5=ps.slice(0,5),gew=sheet&&ps.find(x=>x.s.pid===sheet.pid),zeilen=gew&&!top5.includes(gew)?[gew,...top5]:top5;
   return html`<main>
@@ -179,15 +189,17 @@ function Start({d,e,set,go}){
     <div class="card">${d.spiele.map(g=>html`<label class="r" key=${g.mi}><input type="checkbox" checked=${!ohne[g.mi]} onChange=${ev=>spiel(g.mi,ev.target.checked)}/><span>${g.heim} gegen ${g.gast}<span class="mu"> ${zeit(g.anpfiff)} Uhr, ${g.aufstellung_bekannt?"Aufstellung bestätigt":(g.va?"Kickbase-Aufstellung liegt vor":"Aufstellung offen")}</span></span></label>`)}</div>
       <div class="card"><p class="m0">Prognose vom ${zeit(d.stand)} Uhr</p></div>
       ${Object.keys(ac).length>0&&html`<h2>Ausgeschlossen in dieser Challenge</h2><div class="card">${Object.keys(ac).map(pid=>{const s=d.spieler.find(x=>x.pid===pid);return html`<div class="tz" key=${pid}><b>${s?s.name:pid}</b><button class="chip" onClick=${()=>frei(pid)}>Wieder zulassen</button></div>`})}</div>`}
+      ${Object.keys(fc).length>0&&html`<h2>Festgesetzt in dieser Challenge</h2><div class="card">${Object.keys(fc).map(pid=>{const s=d.spieler.find(x=>x.pid===pid);return html`<div class="tz" key=${pid}><b>${s?s.name:pid}</b><button class="chip" onClick=${()=>loesen(pid)}>Lösen</button></div>`})}</div>`}
       ${best&&html`<h2>Formationen im Vergleich</h2><div class="card"><dl class="kv">${erg.res.map(x=>html`<dt key=${x.f.join("-")}>${x.f.join("-")}</dt><dd>${f1(x.summe)}</dd>`)}</dl></div>`}</div>`}
     ${lauf&&html`<p class="mu">${lauf}</p>`}
     ${erg&&!best&&html`<div class="card"><p class="wa m0">Kein Team möglich. Prüfe Budget, Pool, feste Spieler und die Pflichtgruppe.</p></div>`}
     ${!pool.length&&html`<div class="card"><p class="wa m0">Kein Spieler im Pool.</p></div>`}
+    ${best&&html`<div class="chips">${["Ausgewogen","Sicher","Mutig"].map(v=>html`<button key=${v} class="chip" aria-pressed=${(e.variante||"Ausgewogen")===v} disabled=${!erg.var[v]} onClick=${()=>set({variante:v})}>${v}</button>`)}</div>`}
     ${best&&html`<div class="feld" style=${{opacity:lauf?.6:1}}>${[4,3,2,1].map(p=>html`<div class="reihe" key=${p}>${reihe(p).map(k=>{const x=erg.pool[k];return html`<button class="sp" key=${x.s.pid} aria-label=${x.s.name} onClick=${()=>setSheet({pos:p,pid:x.s.pid})}><span class="kr">${Math.round(x.w)}</span><span class="nm">${x.s.name.split(" ").slice(-1)[0]}</span>${k===best.kap&&html`<i class="kp">K</i>`}</button>`})}</div>`)}</div>
-      <p class="mu">${best.f.join("-")}, ${Math.round(best.summe)} Punkte mit doppeltem Kapitän, ${mio(best.wahl.reduce((a,k)=>a+erg.pool[k].preis,0))} von ${mio(erg.R.budget)}</p>`}
+      <p class="mu">${best.f.join("-")}, ${Math.round(best.erw)} Punkte mit doppeltem Kapitän (Streuung etwa ${Math.round(best.sig)}), ${mio(best.wahl.reduce((a,k)=>a+erg.pool[k].preis,0))} von ${mio(erg.R.budget)}</p>`}
     ${sheet&&html`<div class="deck unten" onClick=${()=>setSheet(null)}><div class="sheet" onClick=${ev=>ev.stopPropagation()}><h2 class="mt0">${gew&&!top5.includes(gew)?"Dein Spieler und die besten 5":"Die besten 5"}, ${POS[sheet.pos]}</h2>
-      ${zeilen.map(x=>html`<div class="tz" key=${x.s.pid}><span class="n"><b>${x.s.name}${imTeam.has(x.s.pid)?" (im Team)":""}</b><span class="mu">${x.s.team_name} ${x.s.heim?"gegen":"bei"} ${x.s.gegner}, ${mio(x.preis)}</span></span><span class="z2"><b>${f1(x.w)}</b><button class="chip" onClick=${()=>ausch(x.s.pid)}>Ausschließen</button></span></div>`)}
-      <p class="mu m0">Ausschließen gilt nur für diese Challenge.</p><p><button class="btn" onClick=${()=>setSheet(null)}>Schließen</button></p></div></div>`}
+      ${zeilen.map(x=>{const im=imTeam.has(x.s.pid),ist=gew&&x.s.pid===gew.s.pid,dP=gew?x.preis-gew.preis:0,dW=gew?x.w-gew.w:0,ok=dP<=budgetFrei,vgl=gew&&!ist&&!im;return html`<div class="tz" key=${x.s.pid}><span class="n"><b>${x.s.name}${ist?" (aktuell)":im?" (im Team)":""}</b><span class="mu">${x.s.team_name} ${x.s.heim?"gegen":"bei"} ${x.s.gegner}, ${mio(x.preis)}</span>${vgl&&html`<span class=${ok?"mu":"wa"}>${dW>=0?"+":""}${f1(dW)} Punkte, ${dP>=0?"+":""}${f1(dP/1e6)} Mio${ok?"":", über dem Budget"}</span>`}</span><span class="z2"><b>${f1(x.w)}</b>${vgl&&ok&&html`<button class="chip" onClick=${()=>tausch(x.s.pid,gew.s.pid)}>Tauschen</button>`}<button class="chip" onClick=${()=>ausch(x.s.pid)}>Ausschließen</button></span></div>`})}
+      <p class="mu m0">Tauschen setzt den neuen Spieler fest und schließt den bisherigen aus. Beides gilt nur für diese Challenge und lässt sich unter ⓘ wieder lösen.</p><p><button class="btn" onClick=${()=>setSheet(null)}>Schließen</button></p></div></div>`}
   </main>`;
 }
 
@@ -267,7 +279,7 @@ function Spieler({d,e,set}){
 
 function Einstellungen({d,e,set,datei,neu,go}){
   const setLi=(k,v)=>set({li:{...e.li,[k]:Math.max(0,Math.min(100,Number(v)||0))}});
-  const reset=(w)=>{if(window.confirm(w==="eigen"?"Alle eigenen Startelf-Werte und Ausschlüsse löschen?":"Alle Einstellungen, Werte und Ausschlüsse zurücksetzen?"))set(w==="eigen"?{eigen:{},aus:{},fest:{},pflicht:{},aus_ch:{}}:{...STD,li:{...STD.li}})};
+  const reset=(w)=>{if(window.confirm(w==="eigen"?"Alle eigenen Startelf-Werte und Ausschlüsse löschen?":"Alle Einstellungen, Werte und Ausschlüsse zurücksetzen?"))set(w==="eigen"?{eigen:{},aus:{},fest:{},pflicht:{},aus_ch:{},fest_ch:{}}:{...STD,li:{...STD.li}})};
   return html`<main><h1>Einstellungen</h1>
     <div class="card"><h2 class="mt0">Challenges</h2><p class="mu mt0">Ausgeblendete Challenges erscheinen nicht in der Auswahl. Eigene lassen sich löschen.</p>
       ${[...d.challenges,...e.eigen_ch].map(x=>{const k=ckey(x),v=!!e.versteckt[k];return html`<div class="tz" key=${k}><span class="n"><b>${x.name}</b><span class="mu">${x.eid?"Eigene":x.teilnehmer?x.teilnehmer+" Teilnehmer":"aus Datei"}</span></span><span class="z2"><button class="chip" aria-pressed=${!v} onClick=${()=>set({versteckt:{...e.versteckt,[k]:!v}})}>${v?"Ausgeblendet":"Sichtbar"}</button>${x.eid&&html`<button class="chip" onClick=${()=>set({eigen_ch:e.eigen_ch.filter(y=>y.eid!==x.eid)})}>Löschen</button>`}</span></div>`})}
@@ -284,7 +296,7 @@ function Einstellungen({d,e,set,datei,neu,go}){
       <p class="mu mt0">Chance auf die Startelf je Stufe. Das sind vorläufige Annahmen, noch nicht geprüft.</p>
       <div class="li">${[1,2,3,4,5].map(k=>html`<label key=${k}>Stufe ${k}<input type="number" inputmode="numeric" min="0" max="100" value=${e.li[k]} onChange=${ev=>setLi(k,ev.target.value)}/></label>`)}</div></div>
     <div class="card"><h2 class="mt0">Daten</h2>
-      <dl class="kv"><dt>Prognose vom</dt><dd>${zeit(d.stand)} Uhr</dd><dt>Spieltag</dt><dd>${d.spieltag}</dd><dt>Spieler</dt><dd>${d.spieler.length}</dd></dl>
+      <dl class="kv"><dt>Prognose vom</dt><dd>${zeit(d.stand)} Uhr</dd><dt>Spieltag</dt><dd>${d.spieltag}</dd><dt>Spieler</dt><dd>${d.spieler.length}</dd><dt>App-Version</dt><dd>${VERSION}</dd></dl>
       <p><button class="btn" onClick=${neu}>Daten neu laden</button></p><p class="mu mb4">Datei von Hand laden</p><input type="file" accept=".json" onChange=${datei}/></div>
     <div class="card"><h2 class="mt0">Zurücksetzen</h2>
       <p class="mu mt0">Alles wird nur in diesem Browser gespeichert.</p>
