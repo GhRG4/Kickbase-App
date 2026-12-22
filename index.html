@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kickbase Rush</title>
 <style>
-:root{--bg:#edf0f2;--card:#fff;--tx:#101820;--mu:#5b6872;--ac:#0b6e6e;--ac2:#d9eeee;--ln:#d8dee3;--wa:#b8680a;--eig:#6d4bb5;--auf:#101820}
-@media(prefers-color-scheme:dark){:root{--bg:#0e1519;--card:#172127;--tx:#e6edf0;--mu:#8fa0a9;--ac:#3fc1b0;--ac2:#17353a;--ln:#27353c;--wa:#e8a24f;--eig:#b69cf2;--auf:#e6edf0}}
+:root{--bg:#edf0f2;--card:#fff;--tx:#101820;--mu:#5b6872;--ac:#0b6e6e;--ac2:#d9eeee;--ln:#d8dee3;--wa:#b8680a;--eig:#6d4bb5;--auf:#101820;--rot:#c62828}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1519;--card:#172127;--tx:#e6edf0;--mu:#8fa0a9;--ac:#3fc1b0;--ac2:#17353a;--ln:#27353c;--wa:#e8a24f;--eig:#b69cf2;--auf:#e6edf0;--rot:#ff7b7b}}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 "Avenir Next","Segoe UI",system-ui,sans-serif;padding:env(safe-area-inset-top) 0 calc(24px + env(safe-area-inset-bottom))}
@@ -62,7 +62,13 @@ label.r{display:flex;gap:10px;align-items:flex-start;padding:6px 0}
 .kr{width:46px;height:46px;border-radius:50%;background:#fff;color:#0b2a17;display:flex;align-items:center;justify-content:center;font-weight:800;font-variant-numeric:tabular-nums}
 .nm{font-size:.75rem;max-width:62px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .kp{position:absolute;top:-4px;right:calc(50% - 31px);background:#f2b01e;color:#111;border-radius:50%;width:18px;height:18px;font-size:.7rem;font-style:normal;font-weight:800;display:flex;align-items:center;justify-content:center}
-table{width:100%;border-collapse:collapse}th,td{padding:6px 4px;text-align:right;font-variant-numeric:tabular-nums}th:first-child,td:first-child{text-align:left}th{color:var(--mu);font-weight:500;font-size:.8rem}tr+tr td{border-top:1px solid var(--ln)}.pre{white-space:pre-line}summary{cursor:pointer}.m0{margin:0}.mt0{margin-top:0}.m48{margin:4px 0 8px}.m100{margin:10px 0 0}.m60{margin:6px 0 0}.mb4{margin-bottom:4px}.mb0{margin-bottom:0}.chips.wrap{flex-wrap:wrap}
+table{width:100%;border-collapse:collapse}th,td{padding:6px 4px;text-align:right;font-variant-numeric:tabular-nums}th:first-child,td:first-child{text-align:left}th{color:var(--mu);font-weight:500;font-size:.8rem}tr+tr td{border-top:1px solid var(--ln)}.kz{background:var(--bg);border:1px solid var(--ln);border-radius:12px;padding:10px 12px;margin-bottom:10px;display:flex;flex-direction:column;gap:3px}
+.kz.akt{border-color:var(--ac);box-shadow:inset 3px 0 0 var(--ac)}
+.kzo{display:flex;justify-content:space-between;gap:10px}.kzo b:last-child{font-variant-numeric:tabular-nums}
+.kzu{display:flex;gap:8px;margin-top:8px}.kzu button{flex:1;border-radius:10px;padding:10px 8px;font-weight:600}
+.btn-aus{background:transparent;border:1.5px solid var(--rot);color:var(--rot)}
+.btn-tausch{background:var(--ac);border:1.5px solid var(--ac);color:var(--bg)}
+.pre{white-space:pre-line}summary{cursor:pointer}.m0{margin:0}.mt0{margin-top:0}.m48{margin:4px 0 8px}.m100{margin:10px 0 0}.m60{margin:6px 0 0}.mb4{margin-bottom:4px}.mb0{margin-bottom:0}.chips.wrap{flex-wrap:wrap}
 .li input{width:100%;border:1px solid var(--ln);background:var(--bg);border-radius:8px;padding:8px 6px;text-align:center}
 </style>
 </head>
@@ -76,7 +82,7 @@ table{width:100%;border-collapse:collapse}th,td{padding:6px 4px;text-align:right
 const {useState,useEffect,useMemo,useRef}=React;
 const html=htm.bind(React.createElement);
 const POS={1:"Tor",2:"Abwehr",3:"Mittelfeld",4:"Sturm"};
-const VERSION="21.12.2026, Teamvarianten und Tauschen";
+const VERSION="1.5";
 const KEY="kb-app-v1";
 const STD={quelle:"modell",li:{1:95,2:80,3:50,4:20,5:5},va:{E:85,A:20,U:5,N:5},eigen:{},aus:{},fest:{},pflicht:{},eigen_ch:[],ohne_spiel:{},aus_ch:{},fest_ch:{},versteckt:{},variante:"Ausgewogen",sel:""};
 const laden=()=>{try{const s=JSON.parse(localStorage.getItem(KEY)||"{}");return{...STD,...s,li:{...STD.li,...(s.li||{})},va:{...STD.va,...(s.va||{})},eigen:s.eigen||{},aus:s.aus||{},fest:s.fest||{},pflicht:s.pflicht||{},eigen_ch:s.eigen_ch||[],ohne_spiel:s.ohne_spiel||{},aus_ch:s.aus_ch||{},fest_ch:s.fest_ch||{},versteckt:s.versteckt||{}}}catch(e){return{...STD}}};
@@ -140,7 +146,7 @@ function App(){
   let inhalt;
   if(!d)inhalt=html`<main><h1>Kickbase Rush</h1><div class="card">${fehler?html`<p class="wa">Prognose konnte nicht geladen werden: ${fehler}</p><p class="mu">Öffne die App über die Pages-Adresse oder wähle prognose_app.json von Hand aus.</p><p><input type="file" accept=".json" onChange=${datei}/></p><p><button class="btn ac" onClick=${holen}>Erneut laden</button></p>`:html`<p>Prognose wird geladen</p>`}</div></main>`;
   else inhalt=view==="start"?html`<${Start} d=${d} e=${e} set=${set} go=${setView}/>`:view==="spieler"?html`<${Spieler} d=${d} e=${e} set=${set}/>`:view==="lernen"?html`<${Lernen} e=${e} set=${set}/>`:view==="eigen"?html`<${Eigene} e=${e} set=${set} go=${setView}/>`:html`<${Einstellungen} d=${d} e=${e} set=${set} datei=${datei} neu=${holen} go=${setView}/>`;
-  const M=[["start","Team"],["spieler","Spieler"],["lernen","Treffsicherheit"],["eigen","Eigene Challenge"],["einst","Einstellungen"]];
+  const M=[["start","Team"],["spieler","Spieler"],["lernen","Treffsicherheit Aufstellung"],["eigen","Eigene Challenge"],["einst","Einstellungen"]];
   return html`<header class="kopf2"><button class="burger" aria-label="Menü" onClick=${()=>setMenu(true)}>☰</button><b>${(M.find(m=>m[0]===view)||M[0])[1]==="Team"?"Kickbase Rush":(M.find(m=>m[0]===view)||M[0])[1]}</b></header>${inhalt}
     ${menu&&html`<div class="deck" onClick=${()=>setMenu(false)}><nav class="menu" onClick=${ev=>ev.stopPropagation()}>${M.map(([k,t])=>html`<button key=${k} aria-current=${view===k?"page":undefined} onClick=${()=>{setView(k);setMenu(false)}}>${t}</button>`)}</nav></div>`}`;
 }
@@ -198,14 +204,14 @@ function Start({d,e,set,go}){
     ${best&&html`<div class="feld" style=${{opacity:lauf?.6:1}}>${[4,3,2,1].map(p=>html`<div class="reihe" key=${p}>${reihe(p).map(k=>{const x=erg.pool[k];return html`<button class="sp" key=${x.s.pid} aria-label=${x.s.name} onClick=${()=>setSheet({pos:p,pid:x.s.pid})}><span class="kr">${Math.round(x.w)}</span><span class="nm">${x.s.name.split(" ").slice(-1)[0]}</span>${k===best.kap&&html`<i class="kp">K</i>`}</button>`})}</div>`)}</div>
       <p class="mu">${best.f.join("-")}, ${Math.round(best.erw)} Punkte mit doppeltem Kapitän (Streuung etwa ${Math.round(best.sig)}), ${mio(best.wahl.reduce((a,k)=>a+erg.pool[k].preis,0))} von ${mio(erg.R.budget)}</p>`}
     ${sheet&&html`<div class="deck unten" onClick=${()=>setSheet(null)}><div class="sheet" onClick=${ev=>ev.stopPropagation()}><h2 class="mt0">${gew&&!top5.includes(gew)?"Dein Spieler und die besten 5":"Die besten 5"}, ${POS[sheet.pos]}</h2>
-      ${zeilen.map(x=>{const im=imTeam.has(x.s.pid),ist=gew&&x.s.pid===gew.s.pid,dP=gew?x.preis-gew.preis:0,dW=gew?x.w-gew.w:0,ok=dP<=budgetFrei,vgl=gew&&!ist&&!im;return html`<div class="tz" key=${x.s.pid}><span class="n"><b>${x.s.name}${ist?" (aktuell)":im?" (im Team)":""}</b><span class="mu">${x.s.team_name} ${x.s.heim?"gegen":"bei"} ${x.s.gegner}, ${mio(x.preis)}</span>${vgl&&html`<span class=${ok?"mu":"wa"}>${dW>=0?"+":""}${f1(dW)} Punkte, ${dP>=0?"+":""}${f1(dP/1e6)} Mio${ok?"":", über dem Budget"}</span>`}</span><span class="z2"><b>${f1(x.w)}</b>${vgl&&ok&&html`<button class="chip" onClick=${()=>tausch(x.s.pid,gew.s.pid)}>Tauschen</button>`}<button class="chip" onClick=${()=>ausch(x.s.pid)}>Ausschließen</button></span></div>`})}
+      ${zeilen.map(x=>{const im=imTeam.has(x.s.pid),ist=gew&&x.s.pid===gew.s.pid,dP=gew?x.preis-gew.preis:0,dW=gew?x.w-gew.w:0,ok=dP<=budgetFrei,vgl=gew&&!ist&&!im;return html`<div class=${"kz"+(ist?" akt":"")} key=${x.s.pid}><div class="kzo"><b>${x.s.name}${ist?" (aktuell)":im?" (im Team)":""}</b><b>${f1(x.w)}</b></div><span class="mu">${x.s.team_name} ${x.s.heim?"gegen":"bei"} ${x.s.gegner}, ${mio(x.preis)}</span>${vgl&&html`<span class=${ok?"mu":"wa"}>${dW>=0?"+":""}${f1(dW)} Punkte, ${dP>=0?"+":""}${f1(dP/1e6)} Mio${ok?"":", über dem Budget"}</span>`}<div class="kzu">${vgl&&ok&&html`<button class="btn-tausch" onClick=${()=>tausch(x.s.pid,gew.s.pid)}>⇄ Tauschen</button>`}<button class="btn-aus" onClick=${()=>ausch(x.s.pid)}>✕ Ausschließen</button></div></div>`})}
       <p class="mu m0">Tauschen setzt den neuen Spieler fest und schließt den bisherigen aus. Beides gilt nur für diese Challenge und lässt sich unter ⓘ wieder lösen.</p><p><button class="btn" onClick=${()=>setSheet(null)}>Schließen</button></p></div></div>`}
   </main>`;
 }
 
 function Lernen({e,set}){
   const[L,setL]=useState(null),[f,setF]=useState(null);
-  useEffect(()=>{fetch("lernen.json?t="+Date.now()).then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}).then(setL).catch(x=>setF(String(x.message||x)))},[]);
+  useEffect(()=>{fetch("lernen.json?t="+Date.now()).then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}).then(x=>{if(typeof x.spiele!=="number"||!x.stufen)throw new Error("Format");setL(x)}).catch(x=>setF(String(x.message||x)))},[]);
   if(!L)return html`<main><div class="card"><p class="m0">${f?"Noch keine Auswertung vorhanden. Sie entsteht, wenn der Sammler und danach lernen.py gelaufen sind.":"Lade"}</p></div></main>`;
   const S=[1,2,3,4,5],St=L.stufen||{},AB=L.nach_abstand||{},G=L.guete||{};
   const ueb=()=>{const li={...e.li};S.forEach(k=>{if(St[k]&&St[k].p_gelernt!=null)li[k]=Math.round(St[k].p_gelernt)});set({li})};
@@ -297,7 +303,7 @@ function Einstellungen({d,e,set,datei,neu,go}){
       <div class="li">${[1,2,3,4,5].map(k=>html`<label key=${k}>Stufe ${k}<input type="number" inputmode="numeric" min="0" max="100" value=${e.li[k]} onChange=${ev=>setLi(k,ev.target.value)}/></label>`)}</div></div>
     <div class="card"><h2 class="mt0">Daten</h2>
       <dl class="kv"><dt>Prognose vom</dt><dd>${zeit(d.stand)} Uhr</dd><dt>Spieltag</dt><dd>${d.spieltag}</dd><dt>Spieler</dt><dd>${d.spieler.length}</dd><dt>App-Version</dt><dd>${VERSION}</dd></dl>
-      <p><button class="btn" onClick=${neu}>Daten neu laden</button></p><p class="mu mb4">Datei von Hand laden</p><input type="file" accept=".json" onChange=${datei}/></div>
+      <p><button class="btn" onClick=${neu}>Daten neu laden</button></p></div>
     <div class="card"><h2 class="mt0">Zurücksetzen</h2>
       <p class="mu mt0">Alles wird nur in diesem Browser gespeichert.</p>
       <p><button class="btn rot" onClick=${()=>reset("eigen")}>Eigene Werte und Ausschlüsse löschen (${Object.keys(e.eigen).length+Object.keys(e.aus).length})</button></p>
