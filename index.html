@@ -62,13 +62,17 @@ label.r{display:flex;gap:10px;align-items:flex-start;padding:6px 0}
 .kr{width:46px;height:46px;border-radius:50%;background:#fff;color:#0b2a17;display:flex;align-items:center;justify-content:center;font-weight:800;font-variant-numeric:tabular-nums}
 .nm{font-size:.75rem;max-width:62px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .kp{position:absolute;top:-4px;right:calc(50% - 31px);background:#f2b01e;color:#111;border-radius:50%;width:18px;height:18px;font-size:.7rem;font-style:normal;font-weight:800;display:flex;align-items:center;justify-content:center}
-table{width:100%;border-collapse:collapse}th,td{padding:6px 4px;text-align:right;font-variant-numeric:tabular-nums}th:first-child,td:first-child{text-align:left}th{color:var(--mu);font-weight:500;font-size:.8rem}tr+tr td{border-top:1px solid var(--ln)}.kz{background:var(--bg);border:1px solid var(--ln);border-radius:12px;padding:10px 12px;margin-bottom:10px;display:flex;flex-direction:column;gap:3px}
+table{width:100%;border-collapse:collapse}th,td{padding:6px 4px;text-align:right;font-variant-numeric:tabular-nums}th:first-child,td:first-child{text-align:left}th{color:var(--mu);font-weight:500;font-size:.8rem}tr+tr td{border-top:1px solid var(--ln)}.kz{display:flex;align-items:center;gap:8px;padding:5px 6px 5px 10px;border:1px solid var(--ln);border-radius:10px;margin-bottom:5px;background:var(--bg)}
 .kz.akt{border-color:var(--ac);box-shadow:inset 3px 0 0 var(--ac)}
-.kzo{display:flex;justify-content:space-between;gap:10px}.kzo b:last-child{font-variant-numeric:tabular-nums}
-.kzu{display:flex;gap:8px;margin-top:8px}.kzu button{flex:1;border-radius:10px;padding:10px 8px;font-weight:600}
+.kl{flex:1;min-width:0;display:flex;flex-direction:column}
+.kl b{font-size:.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kl small{color:var(--mu);font-size:.72rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kl small.wa{color:var(--wa)}
+.wert{font-weight:800;font-variant-numeric:tabular-nums;min-width:42px;text-align:right}
+.kzu{display:flex;gap:6px}.kzu button{width:38px;height:38px;padding:0;border-radius:9px;font-size:1.05rem;font-weight:700}
 .btn-aus{background:transparent;border:1.5px solid var(--rot);color:var(--rot)}
 .btn-tausch{background:var(--ac);border:1.5px solid var(--ac);color:var(--bg)}
-.pre{white-space:pre-line}summary{cursor:pointer}.m0{margin:0}.mt0{margin-top:0}.m48{margin:4px 0 8px}.m100{margin:10px 0 0}.m60{margin:6px 0 0}.mb4{margin-bottom:4px}.mb0{margin-bottom:0}.chips.wrap{flex-wrap:wrap}
+.sheet{padding:12px 10px calc(10px + env(safe-area-inset-bottom))}.sheet h2{font-size:1rem}
+html,body{overscroll-behavior-y:contain}.hin{margin:0;padding:0 12px 4px}.pre{white-space:pre-line}summary{cursor:pointer}.m0{margin:0}.mt0{margin-top:0}.m48{margin:4px 0 8px}.m100{margin:10px 0 0}.m60{margin:6px 0 0}.mb4{margin-bottom:4px}.mb0{margin-bottom:0}.chips.wrap{flex-wrap:wrap}
 .li input{width:100%;border:1px solid var(--ln);background:var(--bg);border-radius:8px;padding:8px 6px;text-align:center}
 </style>
 </head>
@@ -82,9 +86,9 @@ table{width:100%;border-collapse:collapse}th,td{padding:6px 4px;text-align:right
 const {useState,useEffect,useMemo,useRef}=React;
 const html=htm.bind(React.createElement);
 const POS={1:"Tor",2:"Abwehr",3:"Mittelfeld",4:"Sturm"};
-const VERSION="1.5";
+const VERSION="1.8";
 const KEY="kb-app-v1";
-const STD={quelle:"modell",li:{1:95,2:80,3:50,4:20,5:5},va:{E:85,A:20,U:5,N:5},eigen:{},aus:{},fest:{},pflicht:{},eigen_ch:[],ohne_spiel:{},aus_ch:{},fest_ch:{},versteckt:{},variante:"Ausgewogen",sel:""};
+const STD={quelle:"modell",li:{1:95,2:80,3:50,4:20,5:5},va:{E:85,A:20,U:5,N:5},token:"",eigen:{},aus:{},fest:{},pflicht:{},eigen_ch:[],ohne_spiel:{},aus_ch:{},fest_ch:{},versteckt:{},variante:"Ausgewogen",sel:""};
 const laden=()=>{try{const s=JSON.parse(localStorage.getItem(KEY)||"{}");return{...STD,...s,li:{...STD.li,...(s.li||{})},va:{...STD.va,...(s.va||{})},eigen:s.eigen||{},aus:s.aus||{},fest:s.fest||{},pflicht:s.pflicht||{},eigen_ch:s.eigen_ch||[],ohne_spiel:s.ohne_spiel||{},aus_ch:s.aus_ch||{},fest_ch:s.fest_ch||{},versteckt:s.versteckt||{}}}catch(e){return{...STD}}};
 const mio=v=>(v/1e6).toLocaleString("de-DE",{maximumFractionDigits:1})+" Mio";
 const zeit=x=>new Date(x).toLocaleString("de-DE",{weekday:"short",hour:"2-digit",minute:"2-digit"});
@@ -134,21 +138,38 @@ function rechneAlle(pool,R,forms,fest,pfl,fort,fertig,stop){
 const kenn=(pool,r,f)=>({f,wahl:r.wahl,kap:r.kap,erw:r.wahl.reduce((a,k)=>a+pool[k].w,0)+(r.kap!=null?pool[r.kap].w:0),sig:Math.sqrt(r.wahl.reduce((a,k)=>a+(k===r.kap?4:1)*pool[k].s.streuung**2,0))});
 
 function App(){
-  const[view,setView]=useState("start"),[menu,setMenu]=useState(false);
+  const[view,setView]=useState("start"),[menu,setMenu]=useState(false),[hinweis,setHinweis]=useState(null),[abr,setAbr]=useState(null),stand=useRef(null),zuletzt=useRef(0);
   const[d,setD]=useState(null);
   const[fehler,setFehler]=useState(null);
   const[e,setE]=useState(laden);
   useEffect(()=>{try{localStorage.setItem(KEY,JSON.stringify(e))}catch(x){}},[e]);
-  const holen=()=>{setFehler(null);fetch("prognose_app.json?t="+Date.now()).then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}).then(setD).catch(x=>setFehler(String(x.message||x)))};
+  const holen=()=>{setFehler(null);fetch("prognose_app.json?t="+Date.now()).then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}).then(x=>{const neu=stand.current&&stand.current!==x.stand;stand.current=x.stand;setD(x);
+    if(neu)setHinweis("Neue Prognose geladen, "+zeit(x.stand)+" Uhr");
+    else setHinweis(t=>{if(t==="Aktualisiere …"){setTimeout(()=>setHinweis(u=>u&&u.startsWith("Schon aktuell")?null:u),2500);return"Schon aktuell, "+zeit(x.stand)+" Uhr"}return t})})
+    .catch(x=>{setFehler(String(x.message||x));setHinweis(t=>t==="Aktualisiere …"?"Laden fehlgeschlagen":t)})};
+  const hochziehen=()=>{if(Date.now()-zuletzt.current>8000){zuletzt.current=Date.now();setHinweis("Aktualisiere …");holen()}};
+  const warten=()=>{const s0=stand.current;let n=0;const t=setInterval(()=>{n++;holen();if((n>1&&stand.current!==s0)||n>30){clearInterval(t);setAbr(stand.current!==s0?null:"Noch keine neue Prognose. Versuche es später noch einmal.")}},20000)};
+  const abruf=async()=>{
+    if(!e.token){setAbr("Zuerst in den Einstellungen den GitHub-Zugangsschlüssel eintragen.");return}
+    setAbr("Starte Datenabruf …");
+    try{
+      const r=await fetch("https://api.github.com/repos/GhRG4/Kickbase/actions/workflows/auto.yml/dispatches",{method:"POST",headers:{Authorization:"Bearer "+e.token,Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28","Content-Type":"application/json"},body:JSON.stringify({ref:"main"})});
+      if(r.status===204){setAbr("Datenabruf gestartet. Die neue Prognose ist in 3 bis 5 Minuten da, die App meldet sich.");warten()}
+      else setAbr(r.status===401||r.status===403?"Der Schlüssel wird abgelehnt: ungültig, abgelaufen oder ohne das Recht Actions mit Lesen und Schreiben.":r.status===404?"Workflow auto.yml nicht gefunden, oder der Schlüssel hat keinen Zugriff auf das Repo Kickbase.":r.status===422?"Der Workflow lässt sich nicht von Hand starten.":"Fehler "+r.status)
+    }catch(x){setAbr("Keine Verbindung zu GitHub.")}
+  };
   useEffect(holen,[]);
+  useEffect(()=>{let y0=null;const ts=ev=>{y0=window.scrollY<=0&&ev.touches.length===1?ev.touches[0].clientY:null},tm=ev=>{if(y0!==null&&ev.touches[0].clientY-y0>80){y0=null;hochziehen()}},wh=ev=>{if(window.scrollY<=0&&ev.deltaY<-30)hochziehen()};
+    addEventListener("touchstart",ts,{passive:true});addEventListener("touchmove",tm,{passive:true});addEventListener("wheel",wh,{passive:true});return()=>{removeEventListener("touchstart",ts);removeEventListener("touchmove",tm);removeEventListener("wheel",wh)}},[]);
+  useEffect(()=>{const t=setInterval(()=>{if(!document.hidden)holen()},300000);return()=>clearInterval(t)},[]);
   const datei=ev=>{const f=ev.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{setD(JSON.parse(r.result));setFehler(null)}catch(x){setFehler("Datei ist kein gültiges JSON")}};r.readAsText(f)};
   const set=p=>setE(o=>({...o,...p}));
   let inhalt;
   if(!d)inhalt=html`<main><h1>Kickbase Rush</h1><div class="card">${fehler?html`<p class="wa">Prognose konnte nicht geladen werden: ${fehler}</p><p class="mu">Öffne die App über die Pages-Adresse oder wähle prognose_app.json von Hand aus.</p><p><input type="file" accept=".json" onChange=${datei}/></p><p><button class="btn ac" onClick=${holen}>Erneut laden</button></p>`:html`<p>Prognose wird geladen</p>`}</div></main>`;
-  else inhalt=view==="start"?html`<${Start} d=${d} e=${e} set=${set} go=${setView}/>`:view==="spieler"?html`<${Spieler} d=${d} e=${e} set=${set}/>`:view==="lernen"?html`<${Lernen} e=${e} set=${set}/>`:view==="eigen"?html`<${Eigene} e=${e} set=${set} go=${setView}/>`:html`<${Einstellungen} d=${d} e=${e} set=${set} datei=${datei} neu=${holen} go=${setView}/>`;
+  else inhalt=view==="start"?html`<${Start} d=${d} e=${e} set=${set} go=${setView}/>`:view==="spieler"?html`<${Spieler} d=${d} e=${e} set=${set}/>`:view==="lernen"?html`<${Lernen} e=${e} set=${set}/>`:view==="eigen"?html`<${Eigene} e=${e} set=${set} go=${setView}/>`:html`<${Einstellungen} d=${d} e=${e} set=${set} datei=${datei} neu=${holen} go=${setView} abruf=${abruf}/>`;
   const M=[["start","Team"],["spieler","Spieler"],["lernen","Treffsicherheit Aufstellung"],["eigen","Eigene Challenge"],["einst","Einstellungen"]];
-  return html`<header class="kopf2"><button class="burger" aria-label="Menü" onClick=${()=>setMenu(true)}>☰</button><b>${(M.find(m=>m[0]===view)||M[0])[1]==="Team"?"Kickbase Rush":(M.find(m=>m[0]===view)||M[0])[1]}</b></header>${inhalt}
-    ${menu&&html`<div class="deck" onClick=${()=>setMenu(false)}><nav class="menu" onClick=${ev=>ev.stopPropagation()}>${M.map(([k,t])=>html`<button key=${k} aria-current=${view===k?"page":undefined} onClick=${()=>{setView(k);setMenu(false)}}>${t}</button>`)}</nav></div>`}`;
+  return html`<header class="kopf2"><button class="burger" aria-label="Menü" onClick=${()=>setMenu(true)}>☰</button><b>${(M.find(m=>m[0]===view)||M[0])[1]==="Team"?"Kickbase Rush":(M.find(m=>m[0]===view)||M[0])[1]}</b></header>${abr&&html`<p class="hin mu">${abr} <button class="chip" onClick=${()=>setAbr(null)}>✕</button></p>`}${hinweis&&html`<p class="hin"><button class="chip" onClick=${()=>setHinweis(null)}>${hinweis} ✕</button></p>`}${inhalt}
+    ${menu&&html`<div class="deck" onClick=${()=>setMenu(false)}><nav class="menu" onClick=${ev=>ev.stopPropagation()}>${M.map(([k,t])=>html`<button key=${k} aria-current=${view===k?"page":undefined} onClick=${()=>{setView(k);setMenu(false)}}>${t}</button>`)}<button onClick=${()=>{setMenu(false);abruf()}}>Datenabruf starten</button></nav></div>`}`;
 }
 
 const ckey=c=>c.eid||("k"+(c.kb_id||c.name));
@@ -204,8 +225,8 @@ function Start({d,e,set,go}){
     ${best&&html`<div class="feld" style=${{opacity:lauf?.6:1}}>${[4,3,2,1].map(p=>html`<div class="reihe" key=${p}>${reihe(p).map(k=>{const x=erg.pool[k];return html`<button class="sp" key=${x.s.pid} aria-label=${x.s.name} onClick=${()=>setSheet({pos:p,pid:x.s.pid})}><span class="kr">${Math.round(x.w)}</span><span class="nm">${x.s.name.split(" ").slice(-1)[0]}</span>${k===best.kap&&html`<i class="kp">K</i>`}</button>`})}</div>`)}</div>
       <p class="mu">${best.f.join("-")}, ${Math.round(best.erw)} Punkte mit doppeltem Kapitän (Streuung etwa ${Math.round(best.sig)}), ${mio(best.wahl.reduce((a,k)=>a+erg.pool[k].preis,0))} von ${mio(erg.R.budget)}</p>`}
     ${sheet&&html`<div class="deck unten" onClick=${()=>setSheet(null)}><div class="sheet" onClick=${ev=>ev.stopPropagation()}><h2 class="mt0">${gew&&!top5.includes(gew)?"Dein Spieler und die besten 5":"Die besten 5"}, ${POS[sheet.pos]}</h2>
-      ${zeilen.map(x=>{const im=imTeam.has(x.s.pid),ist=gew&&x.s.pid===gew.s.pid,dP=gew?x.preis-gew.preis:0,dW=gew?x.w-gew.w:0,ok=dP<=budgetFrei,vgl=gew&&!ist&&!im;return html`<div class=${"kz"+(ist?" akt":"")} key=${x.s.pid}><div class="kzo"><b>${x.s.name}${ist?" (aktuell)":im?" (im Team)":""}</b><b>${f1(x.w)}</b></div><span class="mu">${x.s.team_name} ${x.s.heim?"gegen":"bei"} ${x.s.gegner}, ${mio(x.preis)}</span>${vgl&&html`<span class=${ok?"mu":"wa"}>${dW>=0?"+":""}${f1(dW)} Punkte, ${dP>=0?"+":""}${f1(dP/1e6)} Mio${ok?"":", über dem Budget"}</span>`}<div class="kzu">${vgl&&ok&&html`<button class="btn-tausch" onClick=${()=>tausch(x.s.pid,gew.s.pid)}>⇄ Tauschen</button>`}<button class="btn-aus" onClick=${()=>ausch(x.s.pid)}>✕ Ausschließen</button></div></div>`})}
-      <p class="mu m0">Tauschen setzt den neuen Spieler fest und schließt den bisherigen aus. Beides gilt nur für diese Challenge und lässt sich unter ⓘ wieder lösen.</p><p><button class="btn" onClick=${()=>setSheet(null)}>Schließen</button></p></div></div>`}
+      ${zeilen.map(x=>{const im=imTeam.has(x.s.pid),ist=gew&&x.s.pid===gew.s.pid,dP=gew?x.preis-gew.preis:0,dW=gew?x.w-gew.w:0,ok=dP<=budgetFrei,vgl=gew&&!ist&&!im;return html`<div class=${"kz"+(ist?" akt":"")} key=${x.s.pid}><div class="kl"><b>${x.s.name}</b><small class=${vgl&&!ok?"wa":""}>${ist?"aktuell, ":im?"im Team, ":""}${x.s.team_name} ${x.s.heim?"gegen":"bei"} ${x.s.gegner}, ${mio(x.preis)}${vgl?", "+(dW>=0?"+":"")+f1(dW)+" P, "+(dP>=0?"+":"")+f1(dP/1e6)+" Mio"+(ok?"":", zu teuer"):""}</small></div><span class="wert">${f1(x.w)}</span><div class="kzu">${vgl&&ok&&html`<button class="btn-tausch" aria-label=${"Tauschen gegen "+x.s.name} onClick=${()=>tausch(x.s.pid,gew.s.pid)}>⇄</button>`}<button class="btn-aus" aria-label=${x.s.name+" ausschließen"} onClick=${()=>ausch(x.s.pid)}>✕</button></div></div>`})}
+      <p class="mu m60"><small>⇄ tauschen, ✕ ausschließen. Gilt nur für diese Challenge, rückgängig unter ⓘ.</small></p><p class="m60"><button class="btn" onClick=${()=>setSheet(null)}>Schließen</button></p></div></div>`}
   </main>`;
 }
 
@@ -283,7 +304,8 @@ function Spieler({d,e,set}){
     ${!liste.length&&html`<p class="mu">Kein Spieler passt zu den Filtern.</p>`}</main>`;
 }
 
-function Einstellungen({d,e,set,datei,neu,go}){
+function Einstellungen({d,e,set,datei,neu,go,abruf}){
+  const[tk,setTk]=useState("");
   const setLi=(k,v)=>set({li:{...e.li,[k]:Math.max(0,Math.min(100,Number(v)||0))}});
   const reset=(w)=>{if(window.confirm(w==="eigen"?"Alle eigenen Startelf-Werte und Ausschlüsse löschen?":"Alle Einstellungen, Werte und Ausschlüsse zurücksetzen?"))set(w==="eigen"?{eigen:{},aus:{},fest:{},pflicht:{},aus_ch:{},fest_ch:{}}:{...STD,li:{...STD.li}})};
   return html`<main><h1>Einstellungen</h1>
@@ -303,7 +325,10 @@ function Einstellungen({d,e,set,datei,neu,go}){
       <div class="li">${[1,2,3,4,5].map(k=>html`<label key=${k}>Stufe ${k}<input type="number" inputmode="numeric" min="0" max="100" value=${e.li[k]} onChange=${ev=>setLi(k,ev.target.value)}/></label>`)}</div></div>
     <div class="card"><h2 class="mt0">Daten</h2>
       <dl class="kv"><dt>Prognose vom</dt><dd>${zeit(d.stand)} Uhr</dd><dt>Spieltag</dt><dd>${d.spieltag}</dd><dt>Spieler</dt><dd>${d.spieler.length}</dd><dt>App-Version</dt><dd>${VERSION}</dd></dl>
-      <p><button class="btn" onClick=${neu}>Daten neu laden</button></p></div>
+      <p><button class="btn ac" onClick=${abruf}>Datenabruf starten</button></p><p><button class="btn" onClick=${neu}>Daten neu laden</button></p></div>
+    <div class="card"><h2 class="mt0">GitHub-Zugangsschlüssel</h2>
+      <p class="mu mt0">Damit startet „Datenabruf starten“ den Workflow. Der Schlüssel wird nur in diesem Browser gespeichert. Anleitung: GitHub, Settings, Developer settings, Fine-grained tokens. Nur das Repo Kickbase, Recht „Actions: Read and write“.</p>
+      ${e.token?html`<p class="m0">Schlüssel gespeichert. <button class="chip" onClick=${()=>set({token:""})}>Entfernen</button></p>`:html`<div class="bar2"><input type="password" autocomplete="off" placeholder="Schlüssel einfügen" value=${tk} onInput=${ev=>setTk(ev.target.value)}/><button class="btn ac" onClick=${()=>{set({token:tk.trim()});setTk("")}}>Speichern</button></div>`}</div>
     <div class="card"><h2 class="mt0">Zurücksetzen</h2>
       <p class="mu mt0">Alles wird nur in diesem Browser gespeichert.</p>
       <p><button class="btn rot" onClick=${()=>reset("eigen")}>Eigene Werte und Ausschlüsse löschen (${Object.keys(e.eigen).length+Object.keys(e.aus).length})</button></p>
